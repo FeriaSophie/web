@@ -102,7 +102,7 @@ let ship=null;
 function cartOpen(){const rows=cart.map(c=>{const p=P.find(x=>x.id==c.id);if(!p)return'';return `<div class="row"><span>${E(p.name)}<br><span class="mu">${$$(p.price)}</span></span><span><button class="ic" onclick="qty('${E(c.id)}',-1)">−</button> ${c.q} <button class="ic" onclick="qty('${E(c.id)}',1)">+</button> <button class="ic" onclick="qty('${E(c.id)}',-99)">🗑</button></span></div>`}).join('');
  const t=sub()+(ship?ship.price:0);
  $('bC').innerHTML=`<button class="x" onclick="cl('ovC')">×</button><h2>Tu carrito</h2>${rows||'<p class="mu">Está vacío.</p>'}<h3>Envío</h3><div class="f"><input id="zip" placeholder="Código postal"><button class="btn o" onclick="calc()">Calcular</button></div><div id="shr"></div>
- <p>Subtotal: <b>${$$(sub())}</b><br>Envío: <b>${ship?$$(ship.price):'a calcular'}</b><br>Total: <b>${$$(t)}</b></p><button class="btn o" onclick="cl('ovC')">Seguir comprando</button> <button class="btn" ${cart.length&&ship?'':'disabled'} onclick="checkout()">Finalizar compra</button>`;op('ovC')}
+ <p>Subtotal: <b>${$$(sub())}</b><br>Envío: <b>${ship?$$(ship.price):'a calcular'}</b><br>Total: <b>${$$(t)}</b></p><button class="btn o" onclick="cl('ovC')">Seguir comprando</button> <button class="btn" ${cart.length&&ship?'':'disabled'} onclick="checkout()">Finalizar compra</button>`;op('ovC');if(ship)calc();}
 function qty(id,d){const p=P.find(x=>x.id==id),l=cart.find(c=>c.id==id);if(!l)return;l.q=Math.min(p.stock,l.q+d);if(l.q<1)cart=cart.filter(c=>c!=l);saveCart();cartOpen()}
 function calc(){const z=$('zip').value.trim(),o=(S.shipping||[]).filter(s=>s.enabled!==false);
  if(!/^\d{4}$|^[A-Za-z]\d{4}[A-Za-z]{3}$/.test(z))return $('shr').innerHTML='<div class="note">Ingresá un código postal argentino válido.</div>';
