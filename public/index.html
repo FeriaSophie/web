@@ -146,7 +146,7 @@ function calc() {
   ).join('');
 }
 function checkout(){const f=(i,l,w,t)=>`<input class="${w?'w':''}" id="k${i}" placeholder="${l}">`;
- const pay=(S.payments||['Mercado Pago']).map(x=>`<option>${E(x)}</option>`).join('');
+ const pay=(S.payments||['Mercado Pago',"Efectivo"]).map(x=>`<option>${E(x)}</option>`).join('');
  $('bC').innerHTML=`<button class="x" onclick="cl('ovC')">×</button><h2>Datos de compra</h2><div class="f">${f('n','Nombre y apellido',1)}${f('e','Email')}${f('t','Teléfono')}${f('pr','Provincia')}${f('l','Localidad')}${f('z','Código postal')}${f('d','Dirección',1)}${f('nu','Número')}${f('p','Piso / Depto (opcional)')}<textarea class="w" id="ki" placeholder="Indicaciones para la entrega"></textarea><select class="w" id="kp">${pay}</select></div><div class="note">El pago online con Mercado Pago aún no está activado: al confirmar, el pedido queda <b>pendiente</b> y te contactamos para completar el pago.</div><p>Total: <b>${$$(sub()+ship.price)}</b></p><button class="btn" onclick="order()">Confirmar pedido</button>`}
 async function order(){const g=i=>$('k'+i).value.trim(),d={name:g('n'),email:g('e'),phone:g('t'),province:g('pr'),city:g('l'),zip:g('z'),address:g('d'),number:g('nu'),floor:g('p'),notes:g('i'),payment:g('p'.replace('p','p'))};
  d.payment=$('kp').value;if(!d.name||!/\S+@\S+/.test(d.email)||!d.phone||!d.address||!d.city)return alert('Completá los datos obligatorios.');
