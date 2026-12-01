@@ -25,7 +25,15 @@ app.get('/api/c/:col',(q,s)=>{const c=q.params.col;if(!(PUB.includes(c)||q.admin
 app.get('/api/c/:col/:id',(q,s)=>{const{col,id}=q.params;if(!can(q,col,id,false))return s.status(403).json({error:'No permitido'});
  const r=db.prepare('SELECT data FROM docs WHERE col=? AND id=?').get(col,id);r?s.json(JSON.parse(r.data)):s.status(404).json({error:'No existe'})});
 const put=db.prepare('INSERT INTO docs(col,id,data) VALUES(?,?,?) ON CONFLICT(col,id) DO UPDATE SET data=excluded.data');
-app.put('/api/c/:col/:id',(q,s)=>{const{col,id}=q.params;if(!can(q,col,id,true))return s.status(403).json({error:'No permitido'});put.run(col,id,JSON.stringify(q.body||{}));s.json({ok:true})});
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sent={};
+async function notify(o,uid){const key=process.env.RESEND_API_KEY;if(!key)return;const t=sent[uid]=(sent[uid]||[]).filter(x=>x>Date.now()-36e5);if(t.length>=3)return;t.push(Date.now());
+ const m=n=>'$'+Number(n||0).toLocaleString('es-AR'),it=(o.items||[]).map(i=>esc(i.name)+' ×'+esc(i.q)+' ('+m(i.price)+')').join('<br>');
+ const html=`<h2>Nuevo pedido en Feria Sophie</h2><p><b>${esc(o.name)}</b><br>${esc(o.email)} · ${esc(o.phone)}</p><p>${esc(o.address)} ${esc(o.number)} ${esc(o.floor)}, ${esc(o.city)}, ${esc(o.province)} (${esc(o.zip)})<br>Indicaciones: ${esc(o.notes)}</p><p>${it}</p><p>Envío: ${esc((o.shipping||{}).name)} ${m((o.shipping||{}).price)}<br><b>Total: ${m(o.total)}</b><br>Pago: ${esc(o.payment)}</p><p>Entrá al panel (Acceso administrador → Admin → Pedidos) para gestionarlo.</p>`;
+ try{const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({from:process.env.MAIL_FROM||'Feria Sophie <onboarding@resend.dev>',to:[process.env.NOTIFY_EMAIL||ADMIN_EMAIL],subject:'Nuevo pedido de '+String(o.name||'').slice(0,60),html})});if(!r.ok)console.error('Resend:',r.status,await r.text())}catch(e){console.error('Error enviando mail',e.message)}}
+app.put('/api/c/:col/:id',(q,s)=>{const{col,id}=q.params;if(!can(q,col,id,true))return s.status(403).json({error:'No permitido'});
+ let fresh=[];if(col==='orders'&&!q.admin){const r=db.prepare('SELECT data FROM docs WHERE col=? AND id=?').get(col,id),old=new Set(((r?JSON.parse(r.data):{}).list||[]).map(o=>o.oid));fresh=((q.body||{}).list||[]).filter(o=>o&&o.oid&&!old.has(o.oid))}
+ put.run(col,id,JSON.stringify(q.body||{}));s.json({ok:true});fresh.slice(0,1).forEach(o=>notify(o,q.uid))});
 app.patch('/api/c/:col/:id',(q,s)=>{const{col,id}=q.params;if(!can(q,col,id,true))return s.status(403).json({error:'No permitido'});
  const r=db.prepare('SELECT data FROM docs WHERE col=? AND id=?').get(col,id);put.run(col,id,JSON.stringify({...(r?JSON.parse(r.data):{}),...q.body}));s.json({ok:true})});
 app.delete('/api/c/:col/:id',(q,s)=>{if(!q.admin)return s.status(403).json({error:'No permitido'});db.prepare('DELETE FROM docs WHERE col=? AND id=?').run(q.params.col,q.params.id);s.json({ok:true})});
